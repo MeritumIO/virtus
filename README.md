@@ -23,11 +23,57 @@ APP_DEBUG=true
 
 ## Dev Environment
 
-Virtus ships with a `devenv.nix` for [devenv](https://devenv.sh). Entering the shell starts the PHP built-in server on port 8000:
+Virtus ships with a `devenv.nix` for [devenv](https://devenv.sh) — a Nix-based developer environment that provides PHP and Composer without requiring a system install. It also defines a local web server process.
+
+### Prerequisites
+
+1. Install [Nix](https://nixos.org/download/) (the package manager, not the OS)
+2. Install [devenv](https://devenv.sh/getting-started/)
+
+### Usage
+
+Enter the development shell:
 
 ```bash
 devenv shell
 ```
+
+This activates PHP 8.4, Composer, and `vendor/bin` on your `PATH`. Your `.env` file is loaded automatically.
+
+From inside the shell, install dependencies:
+
+```bash
+composer install
+```
+
+Start the local web server (PHP built-in server on port 8000):
+
+```bash
+devenv up
+```
+
+The API is then available at `http://localhost:8000`.
+
+### Customising the environment
+
+Open `devenv.nix` to add PHP extensions or services:
+
+```nix
+php = pkgs.php84.withExtensions ({ enabled, all }: enabled ++ [
+    all.pdo_pgsql
+    all.pdo_mysql
+]);
+```
+
+```nix
+# services.postgres = {
+#   enable = true;
+#   listen_addresses = "127.0.0.1";
+# };
+# services.redis.enable = true;
+```
+
+Uncomment the services you need — they start alongside the web server when you run `devenv up`.
 
 ## Adding a Handler
 
@@ -58,8 +104,6 @@ use Meritum\Http\HttpKernelInterface;
 public function register(KernelInterface $kernel): void
 {
     assert($kernel instanceof HttpKernelInterface);
-
-    // $kernel->addMiddleware(Middleware\CorsMiddleware::class);
 
     $kernel->define(Handler\HomeHandler::class, fn() => new Handler\HomeHandler());
 
